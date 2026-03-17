@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>習慣トラッカー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FFF5EE;min-height:100vh}
+.app{max-width:390px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#FFF8F5;font-family:'Hiragino Maru Gothic Pro','BIZ UDPGothic',sans-serif}
+.header{background:#FF8C69;padding:20px 16px 16px;border-radius:0 0 24px 24px}
+.header-date{color:rgba(255,255,255,0.85);font-size:12px;margin-bottom:4px}
+.header-title{color:white;font-size:20px;font-weight:500}
+.pts-bar{margin-top:12px;background:rgba(255,255,255,0.25);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.pts-num{color:white;font-weight:500;font-size:18px}
+.pts-label{color:rgba(255,255,255,0.8);font-size:12px;margin-left:auto}
+.content{flex:1;padding:16px;padding-bottom:80px;overflow-y:auto}
+.sec-label{font-size:12px;color:#888;font-weight:500;margin-bottom:10px;margin-top:4px}
+.card{background:white;border:0.5px solid #FFE4D6;border-radius:16px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.card-icon{font-size:24px;width:36px;text-align:center;flex-shrink:0}
+.card-body{flex:1;min-width:0}
+.card-name{font-size:14px;font-weight:500;color:#333}
+.card-meta{font-size:11px;color:#AAA;margin-top:2px}
+.btn-plus{background:#FFB347;border:none;border-radius:12px;width:38px;height:38px;font-size:20px;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-plus:active{transform:scale(0.95)}
+.btn-done{background:none;border:1.5px solid #FF8C69;border-radius:12px;width:38px;height:38px;font-size:15px;color:#FF8C69;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-done.is-done{background:#FF8C69;color:white;border-color:#FF8C69}
+.btn-done:active{transform:scale(0.95)}
+.prog-card{background:#FFF0E6;border-radius:16px;padding:16px;margin-bottom:14px;border:0.5px solid #FFD5BF}
+.prog-bar-bg{background:#FFD5BF;border-radius:999px;height:8px;overflow:hidden;margin-top:10px}
+.prog-bar-fill{height:100%;background:#FF8C69;border-radius:999px;transition:width 0.5s ease}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;background:white;border-top:0.5px solid #FFE4D6;display:flex;padding:6px 0 10px;z-index:10}
+.nav-btn{flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
+.nav-icon{font-size:20px}
+.nav-label{font-size:10px;color:#BBB}
+.nav-label.active{color:#FF8C69;font-weight:500}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#FF8C69;color:white;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:500;z-index:200;white-space:nowrap;opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+.form-card{background:#FFF5EE;border:0.5px solid #FFD5BF;border-radius:16px;padding:16px;margin-bottom:12px}
+.f-label{font-size:12px;color:#888;margin-bottom:6px}
+.f-input{width:100%;padding:10px 14px;border:0.5px solid #FFD5BF;border-radius:12px;font-size:14px;margin-bottom:10px;background:white;color:#333}
+.icon-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sel-btn{font-size:18px;width:38px;height:38px;border-radius:10px;border:1.5px solid #FFD5BF;background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.sel-btn.selected{border:2px solid #FF8C69;background:rgba(255,140,105,0.15);box-shadow:0 0 0 2px rgba(255,140,105,0.2)}
+.btn-row{display:flex;gap:8px}
+.btn-cancel{flex:1;padding:11px;border-radius:12px;border:0.5px solid #FFD5BF;background:white;color:#AAA;cursor:pointer;font-size:14px}
+.btn-submit{flex:1;padding:11px;border-radius:12px;border:none;background:#FF8C69;color:white;font-weight:500;cursor:pointer;font-size:14px}
+.dashed-btn{width:100%;padding:13px;border-radius:16px;border:1.5px dashed #FFD5BF;background:none;color:#FF8C69;font-size:14px;cursor:pointer;margin-bottom:10px}
+.day-row{display:flex;gap:6px;margin-bottom:6px}
+.day-btn{flex:1;padding:8px 2px;border-radius:10px;border:1.5px solid #FFD5BF;background:white;cursor:pointer;font-size:13px;color:#AAA;text-align:center;transition:all 0.15s}
+.day-btn.selected{border:2px solid #FF8C69;background:rgba(255,140,105,0.15);color:#FF8C69;font-weight:500}
+.reward-card{background:white;border:0.5px solid #FFE4D6;border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.reward-top{display:flex;align-items:center;gap:12px}
+.reward-cost{font-size:12px;color:#FF8C69;margin-top:2px}
+.btn-exchange{padding:9px 14px;border-radius:10px;border:none;font-size:13px;font-weight:500;cursor:pointer}
+.btn-exchange.can{background:#FF8C69;color:white}
+.btn-exchange.cant{background:#F0F0F0;color:#BBB;cursor:not-allowed}
+.item-box{margin-top:10px;padding-top:10px;border-top:0.5px solid #FFE4D6;display:flex;justify-content:space-between;align-items:center}
+.item-info{font-size:12px;color:#AAA}
+.item-info strong{color:#555;font-weight:500}
+.btn-use{padding:7px 12px;border-radius:10px;border:0.5px solid #FFD5BF;background:white;color:#555;font-size:12px;cursor:pointer}
+.shop-header{background:rgba(255,140,105,0.12);border-radius:16px;padding:16px;text-align:center;margin-bottom:16px}
+.shop-pts{font-size:32px;font-weight:500;color:#FF8C69}
+.shop-label{font-size:12px;color:#AAA;margin-bottom:4px}
+.irr-chip{background:#FFF5EE;border:0.5px solid #FFD5BF;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.todo-item{background:white;border:0.5px solid #FFE4D6;border-radius:16px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.check-circle{width:24px;height:24px;border-radius:50%;border:1.5px solid #FFD5BF;background:none;cursor:pointer;flex-shrink:0;font-size:13px;display:flex;align-items:center;justify-content:center;color:white}
+.check-circle.done{background:#FF8C69;border-color:#FF8C69}
+.item-text{flex:1;font-size:14px;color:#333}
+.item-text.done{text-decoration:line-through;color:#AAA}
+.del-btn{background:none;border:none;color:#CCC;cursor:pointer;font-size:18px;padding:0 4px;flex-shrink:0}
+.input-row{display:flex;gap:8px;margin-bottom:14px}
+.btn-add{background:#FF8C69;color:white;border:none;border-radius:12px;padding:10px 16px;font-size:16px;cursor:pointer}
+.pts-chip{font-size:11px;color:#FF8C69;background:rgba(255,140,105,0.1);border-radius:6px;padding:2px 6px;flex-shrink:0}
+.done-banner{text-align:center;color:#FF8C69;font-size:14px;font-weight:500;margin-top:8px}
+.carry-btn{padding:6px 10px;border-radius:10px;border:0.5px solid #FFD5BF;background:white;color:#AAA;font-size:11px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.habit-edit-card{background:white;border:0.5px solid #FFE4D6;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.habit-edit-top{display:flex;align-items:center;gap:10px}
+.btn-del-habit{background:none;border:none;color:#CCC;cursor:pointer;font-size:18px;padding:0 2px;flex-shrink:0}
+.sort-btns{display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.sort-btn{background:none;border:0.5px solid #FFD5BF;border-radius:6px;width:26px;height:20px;cursor:pointer;font-size:11px;color:#AAA;display:flex;align-items:center;justify-content:center;padding:0}
+.sort-btn:disabled{opacity:0.2;cursor:not-allowed}
+.done-section{margin-top:16px}
+.btn-hint{font-size:10px;color:#BBB;text-align:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-date" id="hdate"></div>
+    <div class="header-title" id="htitle">今日もがんばろう</div>
+    <div class="pts-bar">
+      <span style="font-size:16px">⭐</span>
+      <span class="pts-num" id="pts-num">0 pt</span>
+      <span class="pts-label">たまってるよ！</span>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="nav">
+    <button class="nav-btn" onclick="switchTab('home')"><span class="nav-icon">🏠</span><span class="nav-label" id="nl-home">ホーム</span></button>
+    <button class="nav-btn" onclick="switchTab('habits')"><span class="nav-icon">✨</span><span class="nav-label" id="nl-habits">習慣</span></button>
+    <button class="nav-btn" onclick="switchTab('todo')"><span class="nav-icon">📝</span><span class="nav-label" id="nl-todo">やること</span></button>
+    <button class="nav-btn" onclick="switchTab('rewards')"><span class="nav-icon">🎁</span><span class="nav-label" id="nl-rewards">報酬</span></button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='kanako_v10';
+const DAYS=['日','月','火','水','木','金','土'];
+const DEF={
+  habits:[
+    {id:1,name:'運動',icon:'🏃',pts:10,days:[]},
+    {id:2,name:'ストレッチ',icon:'🧘',pts:5,days:[]}
+  ],
+  logs:{},done:{},carryover:{},irregular:[],totalPts:0,
+  rewards:[{id:1,name:'ゲーム購入',icon:'🎮',cost:500,owned:0}],
+  todo:[]
+};
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(!d.carryover)d.carryover={};if(!d.done)d.done={};if(!d.habits)d.habits=DEF.habits;d.habits.forEach(h=>{if(!h.days)h.days=[];});return Object.assign({},DEF,d);}return JSON.parse(JSON.stringify(DEF));}
+  catch{return JSON.parse(JSON.stringify(DEF));}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+let S=load();
+let tab='home';
+const HABIT_ICONS=['⭐','🏃','🧘','📚','💧','🥗','😴','🎵','✏️','🧹','🍳','💪','🚴','🌿','🎯'];
+const REWARD_ICONS=['🎮','🎁','🍰','👗','📚','🎵','✈️','☕','🌸','💄','🧸','🎨'];
+let selHIcon='⭐';let selRIcon='🎁';let selDays=[];
+
+function today(){return new Date().toISOString().split('T')[0];}
+function todayDow(){return new Date().getDay();}
+function todayLog(){return S.logs[today()]||{};}
+function todayDone(){return S.done[today()]||{};}
+
+function todayHabits(){
+  const dow=todayDow();const td=today();const carry=S.carryover[td]||[];
+  const result=[];const seen=new Set();
+  S.habits.forEach(h=>{const hasDays=h.days&&h.days.length>0;if(!hasDays||h.days.includes(dow)){result.push({...h,carried:false});seen.add(h.id);}});
+  carry.forEach(id=>{if(!seen.has(id)){const h=S.habits.find(x=>x.id===id);if(h){result.push({...h,carried:true});seen.add(id);}}});
+  return result;
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+function updateHeader(){
+  const d=new Date();
+  document.getElementById('hdate').textContent=`${d.getMonth()+1}月${d.getDate()}日（${DAYS[d.getDay()]}）`;
+  const titles={home:'今日もがんばろう',habits:'習慣トラッカー',todo:'やること',rewards:'報酬ショップ'};
+  document.getElementById('htitle').textContent=titles[tab];
+  document.getElementById('pts-num').textContent=S.totalPts+' pt';
+  ['home','habits','todo','rewards'].forEach(t=>{document.getElementById('nl-'+t).classList.toggle('active',t===tab);});
+}
+
+function addCount(id){
+  const d=today();if(!S.logs[d])S.logs[d]={};
+  const h=S.habits.find(x=>x.id===id);if(!h)return;
+  S.logs[d][id]=(S.logs[d][id]||0)+1;S.totalPts+=h.pts;save();
+  showToast(`${h.icon} ${S.logs[d][id]}回！+${h.pts}pt`);render();
+}
+
+function toggleDone(id){
+  const h=S.habits.find(x=>x.id===id);if(!h)return;
+  const d=today();if(!S.done[d])S.done[d]={};
+  if(S.done[d][id]){delete S.done[d][id];S.totalPts=Math.max(0,S.totalPts-h.pts);save();render();}
+  else{S.done[d][id]=true;S.totalPts+=h.pts;save();showToast(`${h.icon} ${h.name}完了！+${h.pts}pt！`);render();}
+}
+
+function carryOver(id){
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+  const tKey=tomorrow.toISOString().split('T')[0];
+  if(!S.carryover[tKey])S.carryover[tKey]=[];
+  if(!S.carryover[tKey].includes(id))S.carryover[tKey].push(id);
+  save();const h=S.habits.find(x=>x.id===id);showToast(`📅 ${h.name}を明日に繰り越したよ！`);render();
+}
+
+function deleteHabit(id){S.habits=S.habits.filter(h=>h.id!==id);save();showToast('🗑 習慣を削除したよ');render();}
+
+function moveHabit(id,dir){
+  const idx=S.habits.findIndex(h=>h.id===id);if(idx<0)return;
+  const newIdx=idx+dir;if(newIdx<0||newIdx>=S.habits.length)return;
+  const tmp=S.habits[idx];S.habits[idx]=S.habits[newIdx];S.habits[newIdx]=tmp;save();render();
+}
+
+function switchTab(t){tab=t;updateHeader();render();}
+
+function render(){
+  updateHeader();const c=document.getElementById('content');
+  if(tab==='home')c.innerHTML=renderHome();
+  else if(tab==='habits')c.innerHTML=renderHabits();
+  else if(tab==='todo')c.innerHTML=renderTodo();
+  else if(tab==='rewards')c.innerHTML=renderRewards();
+  attachEvents();
+}
+
+function renderDayPicker(){
+  const row1=[1,2,3,4,5];const row2=[6,0];
+  const makeBtn=(i)=>`<button class="day-btn${selDays.includes(i)?' selected':''}" data-day="${i}">${DAYS[i]}</button>`;
+  return `<div class="day-row">${row1.map(makeBtn).join('')}</div><div class="day-row" style="margin-bottom:12px">${row2.map(makeBtn).join('')}<div style="flex:3"></div></div>`;
+}
+
+function renderIconPicker(icons,selIcon,attr){
+  return `<div class="icon-grid">${icons.map(ic=>`<button class="sel-btn${ic===selIcon?' selected':''}" data-${attr}="${ic}">${ic}</button>`).join('')}</div>`;
+}
+
+function renderHome(){
+  const log=todayLog();const done=todayDone();const habits=todayHabits();
+  const pending=habits.filter(h=>!done[h.id]);const doneList=habits.filter(h=>done[h.id]);
+  const pct=habits.length>0?Math.round(doneList.length/habits.length*100):0;
+  let html=`<div class="prog-card">
+    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#888">今日の進捗</span><span style="color:#FF8C69;font-weight:500">${doneList.length}/${habits.length}</span></div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${pct}%"></div></div>
+    ${doneList.length===habits.length&&habits.length>0?'<div class="done-banner">🎉 全部できた！すごい！</div>':''}
+  </div>`;
+  if(habits.length===0)return html+`<div style="text-align:center;padding:32px 0;color:#AAA;font-size:14px">今日の習慣はないよ！ゆっくり休んでね 🌸</div>`;
+  if(pending.length>0){
+    html+=`<div class="sec-label">今日の習慣</div><div class="btn-hint">＋ 回数を記録　✓ 完了にする</div>`;
+    pending.forEach(h=>{
+      const cnt=log[h.id]||0;const canCarry=h.days&&h.days.length>0;
+      html+=`<div class="card">
+        <div class="card-icon">${h.icon}</div>
+        <div class="card-body">
+          <div class="card-name">${h.name}${h.carried?'<span style="font-size:10px;color:#FFB347;margin-left:6px">繰り越し</span>':''}</div>
+          <div class="card-meta">${h.pts}pt/回${cnt>0?` · ${cnt}回記録済み`:''}</div>
+        </div>
+        ${canCarry?`<button class="carry-btn" data-carry="${h.id}">明日へ</button>`:''}
+        <button class="btn-plus" data-addcount="${h.id}">＋</button>
+        <button class="btn-done" data-done="${h.id}">✓</button>
+      </div>`;
+    });
+  }
+  if(doneList.length>0){
+    html+=`<div class="done-section"><div class="sec-label">できた！ 🎉</div>`;
+    doneList.forEach(h=>{
+      const cnt=log[h.id]||0;
+      html+=`<div class="card" style="border-color:#FF8C69;border-width:1px;opacity:0.7">
+        <div class="card-icon">${h.icon}</div>
+        <div class="card-body">
+          <div class="card-name" style="text-decoration:line-through;color:#AAA">${h.name}</div>
+          <div class="card-meta">${cnt>0?cnt+'回記録':'完了'}</div>
+        </div>
+        <button class="btn-done is-done" data-done="${h.id}">✅</button>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+  return html;
+}
+
+function renderHabits(){
+  let html='<div class="sec-label">習慣一覧（編集・並び替え）</div>';
+  S.habits.forEach((h,idx)=>{
+    const dayLabels=h.days&&h.days.length>0?h.days.map(d=>DAYS[d]).join('・'):'毎日';
+    html+=`<div class="habit-edit-card"><div class="habit-edit-top">
+      <div class="sort-btns">
+        <button class="sort-btn" data-up="${h.id}" ${idx===0?'disabled':''}>▲</button>
+        <button class="sort-btn" data-down="${h.id}" ${idx===S.habits.length-1?'disabled':''}>▼</button>
+      </div>
+      <div class="card-icon">${h.icon}</div>
+      <div class="card-body">
+        <div class="card-name">${h.name}</div>
+        <div class="card-meta">${h.pts}pt/回 · <span style="color:#FF8C69">${dayLabels}</span></div>
+      </div>
+      <button class="btn-del-habit" data-del-habit="${h.id}">×</button>
+    </div></div>`;
+  });
+  html+=`<button class="dashed-btn" id="btn-show-add">＋ 習慣を追加</button>
+  <div id="add-habit-form" style="display:none"><div class="form-card">
+    <div class="f-label">アイコン</div>${renderIconPicker(HABIT_ICONS,selHIcon,'hicon')}
+    <div class="f-label">習慣名</div><input class="f-input" id="new-name" placeholder="例：読書">
+    <div class="f-label">pt/回</div><input class="f-input" type="number" id="new-pts" value="10" min="1">
+    <div class="f-label">表示する曜日（未選択で毎日）</div>${renderDayPicker()}
+    <div class="btn-row">
+      <button class="btn-cancel" id="btn-cancel-add">キャンセル</button>
+      <button class="btn-submit" id="btn-submit-add">追加する</button>
+    </div>
+  </div></div>
+  <button class="dashed-btn" id="btn-show-irr">🌟 特別な達成を記録</button>
+  <div id="irr-form" style="display:none"><div class="form-card">
+    <div class="f-label">何ができた？</div><input class="f-input" id="irr-text" placeholder="例：いつもより早く起きた！">
+    <div class="f-label">もらえるポイント</div><input class="f-input" type="number" id="irr-pts" value="5" min="1">
+    <div class="btn-row">
+      <button class="btn-cancel" id="btn-cancel-irr">キャンセル</button>
+      <button class="btn-submit" id="btn-submit-irr">記録する</button>
+    </div>
+  </div></div>`;
+  if(S.irregular.length>0){
+    html+='<div class="sec-label" style="margin-top:16px">✨ 特別な達成記録</div>';
+    S.irregular.slice().reverse().forEach(r=>{
+      html+=`<div class="irr-chip"><div><div style="font-size:14px;color:#444">${r.text}</div><div style="font-size:11px;color:#BBB">${r.date}</div></div><span style="color:#FF8C69;font-weight:500;font-size:13px">+${r.pts}pt</span></div>`;
+    });
+  }
+  return html;
+}
+
+function renderTodo(){
+  let html=`<div class="input-row">
+    <input id="todo-input" placeholder="やることを追加..." style="flex:1;padding:10px 14px;border:0.5px solid #FFD5BF;border-radius:12px;font-size:14px;background:white;color:#333">
+    <button class="btn-add" id="btn-todo-add">＋</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;margin-top:-8px">
+    <span style="font-size:12px;color:#AAA">完了時ポイント</span>
+    <input type="number" id="todo-pts-input" value="5" min="0" style="width:70px;padding:6px 10px;border:0.5px solid #FFD5BF;border-radius:10px;font-size:14px;background:white;color:#333">
+    <span style="font-size:12px;color:#AAA">pt</span>
+  </div>`;
+  const pending=S.todo.filter(i=>!i.done);const done=S.todo.filter(i=>i.done);
+  pending.forEach(item=>{
+    html+=`<div class="todo-item">
+      <button class="check-circle" data-toggle="${item.id}"></button>
+      <span class="item-text">${item.text}</span>
+      ${item.pts>0?`<span class="pts-chip">+${item.pts}pt</span>`:''}
+      <button class="del-btn" data-del="${item.id}">×</button>
+    </div>`;
+  });
+  if(done.length>0){
+    html+=`<div style="margin-top:14px"><div class="sec-label">できた！</div>`;
+    done.forEach(item=>{
+      html+=`<div class="todo-item" style="opacity:0.6">
+        <button class="check-circle done" data-toggle="${item.id}">✓</button>
+        <span class="item-text done">${item.text}</span>
+        ${item.pts>0?`<span class="pts-chip">+${item.pts}pt</span>`:''}
+        <button class="del-btn" data-del="${item.id}">×</button>
+      </div>`;
+    });
+    html+=`<button class="dashed-btn" id="btn-clear-done">チェック済みを削除</button></div>`;
+  }
+  return html;
+}
+
+function renderRewards(){
+  let html=`<div class="shop-header"><div class="shop-label">現在のポイント</div><div class="shop-pts">⭐ ${S.totalPts}</div></div>
+  <div class="sec-label">交換できるもの</div>`;
+  S.rewards.forEach(r=>{
+    const can=S.totalPts>=r.cost;const owned=r.owned||0;
+    html+=`<div class="reward-card">
+      <div class="reward-top">
+        <div class="card-icon">${r.icon}</div>
+        <div class="card-body"><div class="card-name">${r.name}</div><div class="reward-cost">⭐ ${r.cost} pt</div></div>
+        <button class="btn-exchange ${can?'can':'cant'}" data-buy="${r.id}" ${can?'':'disabled'}>${can?'交換する':'ptが足りない'}</button>
+      </div>
+      ${owned>0?`<div class="item-box">
+        <div class="item-info">今のアイテム：<strong>${owned}個</strong>　合計 <strong>${owned*r.cost}pt</strong>分</div>
+        <button class="btn-use" data-use="${r.id}">使用する</button>
+      </div>`:''}
+    </div>`;
+  });
+  html+=`<button class="dashed-btn" id="btn-show-reward-add">＋ 報酬を追加</button>
+  <div id="reward-add-form" style="display:none"><div class="form-card">
+    <div class="f-label">アイコン</div>${renderIconPicker(REWARD_ICONS,selRIcon,'ricon')}
+    <div class="f-label">報酬名</div><input class="f-input" id="reward-name" placeholder="例：ゲーム購入">
+    <div class="f-label">必要ポイント</div><input class="f-input" type="number" id="reward-cost" value="100" min="1">
+    <div class="btn-row">
+      <button class="btn-cancel" id="btn-cancel-reward">キャンセル</button>
+      <button class="btn-submit" id="btn-submit-reward">追加する</button>
+    </div>
+  </div></div>`;
+  return html;
+}
+
+function attachEvents(){
+  document.querySelectorAll('[data-addcount]').forEach(b=>b.onclick=()=>addCount(Number(b.dataset.addcount)));
+  document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>toggleDone(Number(b.dataset.done)));
+  document.querySelectorAll('[data-carry]').forEach(b=>b.onclick=()=>carryOver(Number(b.dataset.carry)));
+  document.querySelectorAll('[data-del-habit]').forEach(b=>b.onclick=()=>deleteHabit(Number(b.dataset.delHabit)));
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>moveHabit(Number(b.dataset.up),-1));
+  document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>moveHabit(Number(b.dataset.down),1));
+  document.querySelectorAll('[data-toggle]').forEach(b=>{
+    b.onclick=()=>{
+      const item=S.todo.find(i=>i.id===Number(b.dataset.toggle));
+      if(item){
+        if(!item.done){item.done=true;if(item.pts>0){S.totalPts+=item.pts;showToast(`✅ できた！+${item.pts}pt！`);}else showToast('✅ できた！');}
+        else{if(item.pts>0)S.totalPts=Math.max(0,S.totalPts-item.pts);item.done=false;}
+        save();render();
+      }
+    };
+  });
+  document.querySelectorAll('[data-del]').forEach(b=>{b.onclick=()=>{S.todo=S.todo.filter(i=>i.id!==Number(b.dataset.del));save();render();};});
+  document.querySelectorAll('[data-buy]').forEach(b=>{
+    b.onclick=()=>{const r=S.rewards.find(x=>x.id===Number(b.dataset.buy));if(r&&S.totalPts>=r.cost){S.totalPts-=r.cost;r.owned=(r.owned||0)+1;save();showToast(`${r.icon} ${r.name}をゲット！おめでとう！`);render();}};
+  });
+  document.querySelectorAll('[data-use]').forEach(b=>{
+    b.onclick=()=>{const r=S.rewards.find(x=>x.id===Number(b.dataset.use));if(r&&r.owned>0){r.owned--;save();showToast(`${r.icon} ${r.name}を使用したよ！`);render();}};
+  });
+  const ta=document.getElementById('btn-todo-add');
+  if(ta)ta.onclick=()=>{const inp=document.getElementById('todo-input');const ptsInp=document.getElementById('todo-pts-input');if(inp&&inp.value.trim()){S.todo.push({id:Date.now(),text:inp.value.trim(),done:false,pts:Number(ptsInp?.value)||0});inp.value='';save();render();}};
+  const ti=document.getElementById('todo-input');
+  if(ti)ti.onkeydown=e=>{if(e.key==='Enter')document.getElementById('btn-todo-add')?.click();};
+  const bsa=document.getElementById('btn-show-add');
+  if(bsa)bsa.onclick=()=>{selDays=[];document.getElementById('add-habit-form').style.display='block';bsa.style.display='none';};
+  const bca=document.getElementById('btn-cancel-add');
+  if(bca)bca.onclick=()=>{document.getElementById('add-habit-form').style.display='none';document.getElementById('btn-show-add').style.display='block';};
+  document.querySelectorAll('[data-hicon]').forEach(b=>{b.onclick=()=>{selHIcon=b.dataset.hicon;document.querySelectorAll('[data-hicon]').forEach(x=>x.classList.toggle('selected',x===b));};});
+  document.querySelectorAll('[data-day]').forEach(b=>{
+    b.onclick=()=>{const d=Number(b.dataset.day);if(selDays.includes(d))selDays=selDays.filter(x=>x!==d);else selDays.push(d);document.querySelectorAll('[data-day]').forEach(x=>x.classList.toggle('selected',selDays.includes(Number(x.dataset.day))));};
+  });
+  const bsub=document.getElementById('btn-submit-add');
+  if(bsub)bsub.onclick=()=>{const name=document.getElementById('new-name')?.value.trim();if(!name)return;S.habits.push({id:Date.now(),name,icon:selHIcon,pts:Number(document.getElementById('new-pts')?.value)||10,days:[...selDays]});save();selHIcon='⭐';selDays=[];render();};
+  const bsi=document.getElementById('btn-show-irr');
+  if(bsi)bsi.onclick=()=>{document.getElementById('irr-form').style.display='block';bsi.style.display='none';};
+  const bci=document.getElementById('btn-cancel-irr');
+  if(bci)bci.onclick=()=>{document.getElementById('irr-form').style.display='none';document.getElementById('btn-show-irr').style.display='block';};
+  const bsubi=document.getElementById('btn-submit-irr');
+  if(bsubi)bsubi.onclick=()=>{const text=document.getElementById('irr-text')?.value.trim();if(!text)return;const pts=Number(document.getElementById('irr-pts')?.value)||5;S.irregular.push({id:Date.now(),text,pts,date:new Date().toLocaleDateString('ja-JP')});S.totalPts+=pts;save();showToast(`🌟 特別な達成！+${pts}pt！`);render();};
+  const bsr=document.getElementById('btn-show-reward-add');
+  if(bsr)bsr.onclick=()=>{document.getElementById('reward-add-form').style.display='block';bsr.style.display='none';};
+  const bcr=document.getElementById('btn-cancel-reward');
+  if(bcr)bcr.onclick=()=>{document.getElementById('reward-add-form').style.display='none';document.getElementById('btn-show-reward-add').style.display='block';};
+  document.querySelectorAll('[data-ricon]').forEach(b=>{b.onclick=()=>{selRIcon=b.dataset.ricon;document.querySelectorAll('[data-ricon]').forEach(x=>x.classList.toggle('selected',x===b));};});
+  const bsubr=document.getElementById('btn-submit-reward');
+  if(bsubr)bsubr.onclick=()=>{const name=document.getElementById('reward-name')?.value.trim();if(!name)return;S.rewards.push({id:Date.now(),name,icon:selRIcon,cost:Number(document.getElementById('reward-cost')?.value)||100,owned:0});save();selRIcon='🎁';render();};
+  const bcd=document.getElementById('btn-clear-done');
+  if(bcd)bcd.onclick=()=>{S.todo=S.todo.filter(i=>!i.done);save();render();};
+}
+
+render();
+</script>
+</body>
+</html>
